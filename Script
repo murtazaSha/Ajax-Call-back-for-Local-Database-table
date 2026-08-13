@@ -1,0 +1,177 @@
+------------------------------------------- Columns that you want at your Form--------------start-------------------
+P59_EMPLOYEEID
+P59_NAME
+P59_EMAIL
+P59_TITLE
+P59_DEPARTMENT
+P59_MANAGERID
+------------------------------------------- Columns that you want at your Form--------------End-------------------
+
+------------------------------------------- SQL Query that you want to use to get information--------------Start-------------------
+select EMPLOYEEID,
+       NAME,
+       EMAIL,
+       TITLE,
+       DEPARTMENT,
+       MANAGERID
+  from EMP
+------------------------------------------- SQL Query that you want to use to get information--------------End-------------------
+
+------------------------------------------- AJAX Callback --------------Start-------------------
+
+DECLARE
+    l_emp_id      emp.EMPLOYEEID%TYPE;
+    l_emp_name    emp.NAME%TYPE;
+    l_emp_email    emp.EMAIL%TYPE;
+    l_emp_title    emp.TITLE%TYPE;
+    l_emp_department emp.DEPARTMENT%TYPE;
+    l_emp_manager_id emp.MANAGERID%TYPE;
+BEGIN
+
+    select EMPLOYEEID,
+       NAME,
+       EMAIL,
+       TITLE,
+       DEPARTMENT,
+       MANAGERID
+      INTO l_emp_id,
+           l_emp_name,
+	   l_emp_email,
+           l_emp_title,
+           l_emp_department,
+           l_emp_manager_id
+      FROM emp
+     WHERE EMPLOYEEID = apex_application.g_x01;
+
+    apex_json.open_object;
+
+    apex_json.write(
+        'status',
+        'SUCCESS'
+    );
+
+    apex_json.write(
+        'emp_id',
+        l_emp_id
+    );
+
+    apex_json.write(
+        'emp_name',
+        l_emp_name
+    );
+     apex_json.write(
+        'emp_email',
+        l_emp_email
+    );
+ apex_json.write(
+        'emp_title',
+        l_emp_title
+    );
+ apex_json.write(
+        'emp_department',
+        l_emp_department
+    );
+ apex_json.write(
+        'emp_manager_id',
+        l_emp_manager_id
+    );
+    apex_json.close_object;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+
+        apex_json.open_object;
+
+        apex_json.write(
+            'status',
+            'ERROR'
+        );
+
+        apex_json.write(
+            'message',
+            'Employee not found'
+        );
+
+        apex_json.close_object;
+
+    WHEN OTHERS THEN
+
+        apex_json.open_object;
+
+        apex_json.write(
+            'status',
+            'ERROR'
+        );
+
+        apex_json.write(
+            'message',
+            SQLERRM
+        );
+
+        apex_json.close_object;
+
+END;
+------------------------------------------- AJAX Callback --------------END-------------------
+------------------------------------------Dynamic Action to call Ajax Callback----------------Start------------------------
+
+
+apex.server.process(
+    "GET_EMPLOYEE",
+    {
+        x01: $v("P59_EMPLOYEEID")
+    },
+    {
+        dataType: "json",
+
+        success: function(data) {
+
+            if (data.status === "SUCCESS") {
+
+
+                $s(
+                    "P59_NAME",
+                    data.emp_name
+                );
+
+ 		$s(
+                    "P59_EMAIL",
+                    data.emp_email
+                );
+
+		 $s(
+                    "P59_TITLE",
+                    data.emp_title
+                );
+
+		 $s(
+                    "P59_DEPARTMENT",
+                    data.emp_department
+                );
+
+ 		$s(
+                    "P59_MANAGERID",
+                    data.emp_manager_id
+                );
+
+
+            } else {
+
+                apex.message.alert(
+                    data.message
+                );
+
+            }
+
+        },
+
+        error: function(xhr, status, error) {
+
+            apex.message.alert(
+                "AJAX Error: " + error
+            );
+
+        }
+    }
+);
+
+------------------------------------------Dynamic Action to call Ajax Callback----------------End------------------------
